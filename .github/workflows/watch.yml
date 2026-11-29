@@ -2,7 +2,7 @@ name: Check driving school slots
 
 on:
   schedule:
-    - cron: "3-59/10 * * * *"   # every 10 min at :03, :13, :23... (avoids busy :00)
+    - cron: "3,13,23,33,43,53 * * * *"   # every 10 min at :03, :13, :23... (avoids busy :00)
   workflow_dispatch:          # adds a "Run workflow" button for manual tests
 
 concurrency:
