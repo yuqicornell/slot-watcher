@@ -1,0 +1,52 @@
+name: Check driving school slots
+
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"   # every 10 min at :03, :13, :23... (avoids busy :00)
+  workflow_dispatch:          # adds a "Run workflow" button for manual tests
+
+concurrency:
+  group: watcher              # never run two checks at the same time
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          pip install playwright python-dotenv
+          playwright install --with-deps chromium
+
+      - name: Restore last seen slots
+        uses: actions/cache/restore@v4
+        with:
+          path: seen_slots.json
+          key: seen-slots-${{ github.run_id }}
+          restore-keys: seen-slots-
+
+      - name: Check for open slots
+        env:
+          KOYAMA_LOGIN_URL: ${{ secrets.KOYAMA_LOGIN_URL }}
+          KOYAMA_STUDENT_ID: ${{ secrets.KOYAMA_STUDENT_ID }}
+          KOYAMA_PASSWORD: ${{ secrets.KOYAMA_PASSWORD }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          HEADLESS: "1"
+          WEEKS_TO_CHECK: "3"
+          TZ: Asia/Tokyo
+        run: python watcher.py
+
+      - name: Save seen slots
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: seen_slots.json
+          key: seen-slots-${{ github.run_id }}
